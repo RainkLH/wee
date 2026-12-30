@@ -132,7 +132,8 @@ public partial class MainWindow : Window
     // ===== 图片缩放 / 平移 =====
     private void FitImage()
     {
-        if (_vm.Preview is not BitmapSource src) return;
+        // _vm 在 Window_Loaded 才赋值，而 Show() 布局会先触发 SizeChanged，须 null 守卫
+        if (_vm?.Preview is not BitmapSource src) return;
         double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
         if (hostW <= 0 || hostH <= 0) return;
 

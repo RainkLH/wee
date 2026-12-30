@@ -285,8 +285,8 @@
                         <Image x:Name="PreviewImage"
                                Source="{Binding Preview}"
                                RenderOptions.BitmapScalingMode="HighQuality"
-                               HorizontalAlignment="Left" VerticalAlignment="Top"
-                               Stretch="None" Visibility="Collapsed" RenderTransformOrigin="0,0">
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Stretch="Uniform" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
                             <Image.RenderTransform>
                                 <TransformGroup>
                                     <ScaleTransform x:Name="ImageScale"/>

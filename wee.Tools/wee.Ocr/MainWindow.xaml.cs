@@ -14,7 +14,8 @@ public partial class MainWindow : Window
     private Settings.AppSettings _settings = null!;
 
     // 图片缩放/平移视图状态
-    private double _scale = 1;
+    private double _zoom = 1;          // 相对自适应的缩放倍数
+    private double _panX, _panY;       // 平移偏移
     private bool _isFit = true;
     private bool _panning;
     private Point _panStart;
@@ -103,52 +104,44 @@ public partial class MainWindow : Window
     private void PinButton_Unchecked(object sender, RoutedEventArgs e) => Topmost = false;
 
     // ===== 图片缩放 / 平移 =====
+    // fit/居中由 WPF Stretch=Uniform + 居中对齐保证（布局层，无竞态）；
+    // RenderTransform 只做相对 fit 的缩放(_zoom)与平移(_panX/_panY)，原点设在元素中心。
+    private void ApplyTransform()
+    {
+        ImageScale.ScaleX = ImageScale.ScaleY = _zoom;
+        ImageTranslate.X = _panX;
+        ImageTranslate.Y = _panY;
+    }
+
     private void FitImage()
     {
-        // _vm 在 Window_Loaded 才赋值，而 Show() 布局会先触发 SizeChanged，须 null 守卫
-        if (_vm?.Preview is not BitmapSource src) return;
-        double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
-        if (hostW <= 0 || hostH <= 0) return;
-
-        double scale = Math.Min(hostW / src.PixelWidth, hostH / src.PixelHeight);   // 等比自适应填充，允许放大
-        _scale = scale;
-        ImageScale.ScaleX = ImageScale.ScaleY = scale;
-        ImageTranslate.X = (hostW - src.PixelWidth * scale) / 2;
-        ImageTranslate.Y = (hostH - src.PixelHeight * scale) / 2;
-        _isFit = true;
+        if (_vm is null) return;
+        _zoom = 1; _panX = 0; _panY = 0; _isFit = true;
+        ApplyTransform();
     }
 
-    // 以预览区中心为锚点缩放（底部 +/− 按钮）
-    private void SetScaleCentered(double newScale)
+    private void ZoomBy(double factor)
     {
-        if (_vm?.Preview is not BitmapSource) return;
-        double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
-        if (hostW <= 0 || hostH <= 0) return;
-        newScale = Math.Clamp(newScale, 0.05, 16);
-        double cx = hostW / 2, cy = hostH / 2;
-        double imgX = (cx - ImageTranslate.X) / _scale;
-        double imgY = (cy - ImageTranslate.Y) / _scale;
-        _scale = newScale;
-        ImageScale.ScaleX = ImageScale.ScaleY = newScale;
-        ImageTranslate.X = cx - imgX * newScale;
-        ImageTranslate.Y = cy - imgY * newScale;
+        if (!_vm.HasImage) return;
+        _zoom = Math.Clamp(_zoom * factor, 0.05, 16);
         _isFit = false;
+        ApplyTransform();
     }
 
-    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetScaleCentered(_scale * 1.25);
-    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetScaleCentered(_scale / 1.25);
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => ZoomBy(1.25);
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => ZoomBy(1 / 1.25);
     private void Fit_Click(object sender, RoutedEventArgs e) => FitImage();
 
-    // 原始大小（1:1）居中
+    // 原始大小（1:1）：缩放 = 原始宽 / 自适应后的显示宽
     private void Original_Click(object sender, RoutedEventArgs e)
     {
         if (_vm?.Preview is not BitmapSource src) return;
         double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
-        _scale = 1;
-        ImageScale.ScaleX = ImageScale.ScaleY = 1;
-        ImageTranslate.X = (hostW - src.PixelWidth) / 2;
-        ImageTranslate.Y = (hostH - src.PixelHeight) / 2;
-        _isFit = false;
+        if (hostW < 2 || hostH < 2) return;
+        double fittedW = Math.Min(hostW, hostH * src.PixelWidth / src.PixelHeight);
+        _zoom = Math.Clamp(src.PixelWidth / fittedW, 0.05, 16);
+        _panX = 0; _panY = 0; _isFit = false;
+        ApplyTransform();
     }
 
     private void ImageHost_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -159,17 +152,18 @@ public partial class MainWindow : Window
     private void ImageHost_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (!_vm.HasImage) return;
+        double cx = ImageHost.ActualWidth / 2, cy = ImageHost.ActualHeight / 2;
+        Point p = e.GetPosition(ImageHost);
         double factor = e.Delta > 0 ? 1.15 : 1 / 1.15;
-        double newScale = Math.Clamp(_scale * factor, 0.05, 16);
-        Point anchor = e.GetPosition(ImageHost);
-        // 以光标为锚点：保持光标下的图像点不动
-        double imgX = (anchor.X - ImageTranslate.X) / _scale;
-        double imgY = (anchor.Y - ImageTranslate.Y) / _scale;
-        _scale = newScale;
-        ImageScale.ScaleX = ImageScale.ScaleY = newScale;
-        ImageTranslate.X = anchor.X - imgX * newScale;
-        ImageTranslate.Y = anchor.Y - imgY * newScale;
+        double newZoom = Math.Clamp(_zoom * factor, 0.05, 16);
+        // 以光标为锚点：保持光标下的图像点不动（原点为中心）
+        double dx = (p.X - cx - _panX) / _zoom;
+        double dy = (p.Y - cy - _panY) / _zoom;
+        _zoom = newZoom;
+        _panX = p.X - cx - _zoom * dx;
+        _panY = p.Y - cy - _zoom * dy;
         _isFit = false;
+        ApplyTransform();
         e.Handled = true;
     }
 
@@ -178,8 +172,8 @@ public partial class MainWindow : Window
         if (!_vm.HasImage) return;
         _panning = true;
         _panStart = e.GetPosition(ImageHost);
-        _panOriginX = ImageTranslate.X;
-        _panOriginY = ImageTranslate.Y;
+        _panOriginX = _panX;
+        _panOriginY = _panY;
         ImageHost.CaptureMouse();
         e.Handled = true;
     }
@@ -188,9 +182,10 @@ public partial class MainWindow : Window
     {
         if (!_panning) return;
         Point p = e.GetPosition(ImageHost);
-        ImageTranslate.X = _panOriginX + (p.X - _panStart.X);
-        ImageTranslate.Y = _panOriginY + (p.Y - _panStart.Y);
+        _panX = _panOriginX + (p.X - _panStart.X);
+        _panY = _panOriginY + (p.Y - _panStart.Y);
         _isFit = false;
+        ApplyTransform();
     }
 
     private void ImageHost_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)

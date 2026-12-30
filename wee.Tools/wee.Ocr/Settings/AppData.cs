@@ -5,7 +5,8 @@ using System.Windows;
 namespace wee.Ocr.Settings;
 
 // 用户设置：单个 JSON 文件，落在 %LocalAppData%\wee\ocr_settings.json（沿用仓库约定）。
-// 关窗时写一次，不定时保存；文件不存在用默认值，损坏静默回退默认并覆盖，不弹错误框。
+// OCR 相关只此一个文件：后端模式 + 窗口几何 + 分栏比例。启动缺失则创建，关窗写一次；
+// 文件损坏静默回退默认，不弹错误框。
 public sealed class AppSettings
 {
     public double Width { get; set; } = 1000;
@@ -13,15 +14,16 @@ public sealed class AppSettings
     public double Left { get; set; } = double.NaN;   // NaN → 居中屏幕
     public double Top { get; set; } = double.NaN;
     public double LeftPaneFraction { get; set; } = 0.5;
-    public bool WrapEnabled { get; set; } = true;
-    public bool MonoEnabled { get; set; } = true;
-    public bool GpuEnabled { get; set; } = true;
+
+    // 后端模式：false = Auto（有 GPU 用 GPU、无 GPU 用 CPU，GPU 优先）；true = 仅 CPU（省内存）
+    public bool CpuOnly { get; set; } = false;
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "wee", "ocr_settings.json");
 
     public static AppSettings Load()
     {
+        bool exists = File.Exists(SettingsPath);
         AppSettings settings;
         try
         {
@@ -47,6 +49,8 @@ public sealed class AppSettings
         }
 
         if (settings.LeftPaneFraction is <= 0.1 or >= 0.9) settings.LeftPaneFraction = 0.5;
+
+        if (!exists) settings.Save();   // 启动时缺失则创建
         return settings;
     }
 

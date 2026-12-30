@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Sdcb.SimdPaddleOCR;
 using Sdcb.SimdPaddleOCR.Models.ChineseV6Small;
 using wee.Ocr.Imaging;
@@ -11,11 +12,32 @@ public sealed class OcrService : IDisposable
 {
     private PaddleOcrAll? _ocr;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private bool _requestedGpu;
 
     public bool IsReady => _ocr is not null;
 
+    // 实际后端：GpuCapable 是 internal（无公开 API），反射读取（版本锁定 3.0.0）；
+    // 读不到时回退到配置意图（Auto→GPU 优先 / CpuOnly→CPU）。上游升级若改名会静默回退。
+    public bool IsGpu
+    {
+        get
+        {
+            try
+            {
+                var cl = _ocr?.Classifier;
+                if (cl is null) return _requestedGpu;
+                var prop = cl.GetType().GetProperty("GpuCapable",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (prop is not null) return prop.GetValue(cl) is true;
+            }
+            catch { }
+            return _requestedGpu;
+        }
+    }
+
     public async Task LoadAsync(bool useGpu)
     {
+        _requestedGpu = useGpu;
         var backend = useGpu ? OcrBackend.Auto : OcrBackend.Cpu;
         var options = new PaddleOcrOptions
         {

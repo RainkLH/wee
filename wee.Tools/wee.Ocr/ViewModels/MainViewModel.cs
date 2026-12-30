@@ -9,31 +9,33 @@ using wee.Ocr.Ocr;
 
 namespace wee.Ocr.ViewModels;
 
-// 唯一 ViewModel：图片、文本、状态、开关与四个动作的编排。
-// 识别在后台跑，await 后续回到 UI 线程，属性可直接赋值。
+// 唯一 ViewModel：图片、文本、状态与动作编排。识别在后台跑，await 后续回到 UI 线程。
+// 后端模式取自设置（CpuOnly），无运行时开关；文本区可编辑，复制取编辑后的文本。
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly OcrService _service = new();
     private readonly Brush _accent;
     private readonly Brush _secondary;
     private readonly Brush _danger;
+    private readonly bool _useGpu;
 
     private SourceImage? _current;
-    private int _generation;          // 每次导入自增；识别返回时若代际已变则丢弃结果（识别中导入新图以新图为准）
+    private int _generation;          // 每次导入自增；识别返回时若代际已变则丢弃结果
     private bool _engineReady;
     private bool _engineFailed;
-    private bool _pendingRecognize;   // 引擎未就绪时登记的待执行识别
+    private bool _pendingRecognize;
 
     public MainViewModel(Settings.AppSettings settings)
     {
-        _wrapEnabled = settings.WrapEnabled;
-        _monoEnabled = settings.MonoEnabled;
-        _gpuEnabled = settings.GpuEnabled;
+        _useGpu = !settings.CpuOnly;
         _accent = (Brush)Application.Current.FindResource("AccentBrush");
         _secondary = (Brush)Application.Current.FindResource("TextSecondaryBrush");
         _danger = (Brush)Application.Current.FindResource("DangerBrush");
         SetEngineStatus("引擎：加载中", _secondary);
     }
+
+    // 就绪时按实际后端显示 GPU/CPU，而非"就绪"
+    private string ReadyText => $"引擎：{(_service.IsGpu ? "GPU" : "CPU")}";
 
     // ===== 绑定属性 =====
     private BitmapSource? _preview;
@@ -48,7 +50,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string ResultText
     {
         get => _resultText;
-        private set { if (SetField(ref _resultText, value)) RefreshCommands(); }
+        set { if (SetField(ref _resultText, value)) RefreshCommands(); }   // 可编辑：TwoWay 绑定
     }
 
     private string _engineStatus = "";
@@ -62,15 +64,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private string _lineStatus = "行数：—";
     public string LineStatus { get => _lineStatus; private set => SetField(ref _lineStatus, value); }
-
-    private bool _wrapEnabled = true;
-    public bool WrapEnabled { get => _wrapEnabled; set => SetField(ref _wrapEnabled, value); }
-
-    private bool _monoEnabled = true;
-    public bool MonoEnabled { get => _monoEnabled; set => SetField(ref _monoEnabled, value); }
-
-    private bool _gpuEnabled = true;
-    public bool GpuEnabled { get => _gpuEnabled; private set => SetField(ref _gpuEnabled, value); }
 
     private bool _isBusy;
     public bool IsBusy { get => _isBusy; private set { if (SetField(ref _isBusy, value)) RefreshCommands(); } }
@@ -96,10 +89,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SetEngineStatus("引擎：加载中", _secondary);
         try
         {
-            await _service.LoadAsync(GpuEnabled);
+            await _service.LoadAsync(_useGpu);
             _engineReady = true;
             _engineFailed = false;
-            SetEngineStatus("引擎：就绪", _accent);
+            SetEngineStatus(ReadyText, _accent);
             RefreshCommands();
             if (_pendingRecognize && _current is not null)
             {
@@ -116,17 +109,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    // ===== 四个输入入口 =====
+    // ===== 输入入口 =====
     public void ImportFromFile(string path)
     {
-        try
-        {
-            ImportImage(ImageLoader.LoadFromFile(path));
-        }
-        catch (Exception ex)
-        {
-            ShowError(ex.Message);
-        }
+        try { ImportImage(ImageLoader.LoadFromFile(path)); }
+        catch (Exception ex) { ShowError(ex.Message); }
     }
 
     public void ImportFromClipboard(bool silent)
@@ -160,7 +147,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_engineReady)
             _ = RecognizeCurrentAsync(_generation);
         else
-            _pendingRecognize = true;  // 引擎就绪后自动执行，无需用户再点
+            _pendingRecognize = true;
     }
 
     public void Clear()
@@ -173,7 +160,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ResultText = "";
         TimeStatus = "耗时：—";
         LineStatus = "行数：—";
-        if (_engineReady) SetEngineStatus("引擎：就绪", _accent);
+        if (_engineReady) SetEngineStatus(ReadyText, _accent);
     }
 
     // ===== 动作 =====
@@ -194,7 +181,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             try
             {
-                // 必须以复制模式提交：本工具关窗即退出，SetText 的数据对象随进程消失会丢内容
+                // 复制模式提交：关窗即退出，SetText 的数据对象随进程消失会丢内容
                 Clipboard.SetDataObject(ResultText, true);
                 ok = true;
             }
@@ -205,16 +192,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         SetEngineStatus($"已复制 {ResultText.Length} 个字符", _accent);
         await Task.Delay(2000);
-        if (_engineReady && !IsBusy) SetEngineStatus("引擎：就绪", _accent);
-    }
-
-    // 「GPU 加速」开关：切换重载引擎，已有图片则重识别
-    public async Task SetGpuAsync(bool useGpu)
-    {
-        GpuEnabled = useGpu;
-        await ReloadEngineAsync();
-        if (_engineReady && _current is not null)
-            await RecognizeCurrentAsync(_generation);
+        if (_engineReady && !IsBusy) SetEngineStatus(ReadyText, _accent);
     }
 
     private async Task ReloadEngineAsync()
@@ -224,10 +202,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RefreshCommands();
         try
         {
-            await _service.ReloadAsync(GpuEnabled);
+            await _service.ReloadAsync(_useGpu);
             _engineReady = true;
             _engineFailed = false;
-            SetEngineStatus("引擎：就绪", _accent);
+            SetEngineStatus(ReadyText, _accent);
         }
         catch (Exception ex)
         {
@@ -249,7 +227,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ResultText = outcome.Text;
             TimeStatus = $"耗时：{outcome.ElapsedMs} ms";
             LineStatus = $"行数：{outcome.LineCount}";
-            SetEngineStatus("引擎：就绪", _accent);
+            SetEngineStatus(ReadyText, _accent);
         }
         catch (Exception ex)
         {
@@ -271,17 +249,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LineStatus = "行数：—";
     }
 
-    // 短暂提示（如拖入多文件时“已忽略其余文件”），两秒后恢复
+    // 短暂提示（如拖入多文件时"已忽略其余文件"），两秒后恢复
     public async void ShowNote(string text)
     {
         SetEngineStatus(text, _accent);
         await Task.Delay(2000);
-        if (_engineReady && !IsBusy) SetEngineStatus("引擎：就绪", _accent);
+        if (_engineReady && !IsBusy) SetEngineStatus(ReadyText, _accent);
     }
 
     public void Dispose()
     {
         _current?.Dispose();
-        _service.Dispose();   // 释放可能持有的 GPU 资源
+        _service.Dispose();
     }
 }

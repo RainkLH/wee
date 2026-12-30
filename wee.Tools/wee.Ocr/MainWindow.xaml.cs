@@ -19,8 +19,6 @@ public partial class MainWindow : Window
     private bool _panning;
     private Point _panStart;
     private double _panOriginX, _panOriginY;
-    private static readonly FontFamily MonoFont = new("Consolas");
-    private static readonly FontFamily UiFont = new("Microsoft YaHei UI");
 
     public MainWindow()
     {
@@ -56,12 +54,6 @@ public partial class MainWindow : Window
         _settings.Top = Top;
         double total = LeftColumn.ActualWidth + RightColumn.ActualWidth;
         if (total > 0) _settings.LeftPaneFraction = LeftColumn.ActualWidth / total;
-        if (_vm is not null)
-        {
-            _settings.WrapEnabled = _vm.WrapEnabled;
-            _settings.MonoEnabled = _vm.MonoEnabled;
-            _settings.GpuEnabled = _vm.GpuEnabled;
-        }
         _settings.Save();
     }
 
@@ -71,14 +63,6 @@ public partial class MainWindow : Window
         _vm = new MainViewModel(_settings);
         DataContext = _vm;
         _vm.PropertyChanged += Vm_PropertyChanged;
-
-        // GPU 开关不双向绑定：先按设置设初值再挂事件，避免初始化误触发重载；
-        // 用户切换时按当前 IsChecked 重载引擎
-        GpuToggle.IsChecked = _settings.GpuEnabled;
-        GpuToggle.Checked += GpuToggle_Changed;
-        GpuToggle.Unchecked += GpuToggle_Changed;
-
-        ApplyTextPreferences();
 
         // FR-01：启动读一次剪贴板（静默），图片先显示，引擎就绪后自动识别
         _vm.ImportFromClipboard(silent: true);
@@ -109,25 +93,14 @@ public partial class MainWindow : Window
                 bool has = _vm.HasImage;
                 PreviewImage.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
                 EmptyHint.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
+                ZoomBar.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
                 if (has) FitImage();
-                break;
-            case nameof(MainViewModel.WrapEnabled):
-            case nameof(MainViewModel.MonoEnabled):
-                ApplyTextPreferences();
                 break;
         }
     }
 
-    private void ApplyTextPreferences()
-    {
-        ResultText.TextWrapping = _vm.WrapEnabled ? TextWrapping.Wrap : TextWrapping.NoWrap;
-        ResultText.HorizontalScrollBarVisibility = _vm.WrapEnabled
-            ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
-        ResultText.FontFamily = _vm.MonoEnabled ? MonoFont : UiFont;
-    }
-
-    private void GpuToggle_Changed(object sender, RoutedEventArgs e)
-        => _ = _vm.SetGpuAsync(GpuToggle.IsChecked == true);
+    private void PinButton_Checked(object sender, RoutedEventArgs e) => Topmost = true;
+    private void PinButton_Unchecked(object sender, RoutedEventArgs e) => Topmost = false;
 
     // ===== 图片缩放 / 平移 =====
     private void FitImage()
@@ -137,13 +110,45 @@ public partial class MainWindow : Window
         double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
         if (hostW <= 0 || hostH <= 0) return;
 
-        double scale = Math.Min(hostW / src.PixelWidth, hostH / src.PixelHeight);
-        if (scale > 1) scale = 1;   // 自适应但不放大超过原始像素尺寸
+        double scale = Math.Min(hostW / src.PixelWidth, hostH / src.PixelHeight);   // 等比自适应填充，允许放大
         _scale = scale;
         ImageScale.ScaleX = ImageScale.ScaleY = scale;
         ImageTranslate.X = (hostW - src.PixelWidth * scale) / 2;
         ImageTranslate.Y = (hostH - src.PixelHeight * scale) / 2;
         _isFit = true;
+    }
+
+    // 以预览区中心为锚点缩放（底部 +/− 按钮）
+    private void SetScaleCentered(double newScale)
+    {
+        if (_vm?.Preview is not BitmapSource) return;
+        double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
+        if (hostW <= 0 || hostH <= 0) return;
+        newScale = Math.Clamp(newScale, 0.05, 16);
+        double cx = hostW / 2, cy = hostH / 2;
+        double imgX = (cx - ImageTranslate.X) / _scale;
+        double imgY = (cy - ImageTranslate.Y) / _scale;
+        _scale = newScale;
+        ImageScale.ScaleX = ImageScale.ScaleY = newScale;
+        ImageTranslate.X = cx - imgX * newScale;
+        ImageTranslate.Y = cy - imgY * newScale;
+        _isFit = false;
+    }
+
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetScaleCentered(_scale * 1.25);
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetScaleCentered(_scale / 1.25);
+    private void Fit_Click(object sender, RoutedEventArgs e) => FitImage();
+
+    // 原始大小（1:1）居中
+    private void Original_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm?.Preview is not BitmapSource src) return;
+        double hostW = ImageHost.ActualWidth, hostH = ImageHost.ActualHeight;
+        _scale = 1;
+        ImageScale.ScaleX = ImageScale.ScaleY = 1;
+        ImageTranslate.X = (hostW - src.PixelWidth) / 2;
+        ImageTranslate.Y = (hostH - src.PixelHeight) / 2;
+        _isFit = false;
     }
 
     private void ImageHost_SizeChanged(object sender, SizeChangedEventArgs e)

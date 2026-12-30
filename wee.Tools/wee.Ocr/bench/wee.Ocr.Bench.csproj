@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>wee.Ocr.Bench</AssemblyName>
+    <RootNamespace>wee.Ocr.Bench</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 版本锁定，不使用浮动版本号（升级前先在 bench 跑回归） -->
+    <PackageReference Include="Sdcb.SimdPaddleOCR" Version="3.0.0" />
+    <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" Version="1.0.0" />
+    <PackageReference Include="Sdcb.SimdCodecs" Version="2.1.0" />
+  </ItemGroup>
+
+</Project>

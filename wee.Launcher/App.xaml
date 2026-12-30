@@ -1,0 +1,10 @@
+<Application x:Class="wee.Launcher.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 主窗口在 App.OnStartup 里按单实例判定结果显式创建，不用 StartupUri -->
+    <Application.Resources>
+        <Style TargetType="Window">
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+        </Style>
+    </Application.Resources>
+</Application>

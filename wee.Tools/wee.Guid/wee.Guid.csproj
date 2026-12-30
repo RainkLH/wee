@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- exe 文件图标 + 任务栏/Alt-Tab 图标都从这来（无边框窗体不设 Window.Icon，WPF 默认取 exe 的），
+         和 JsonTool/Calculaper 一致。别改成 XAML 里的 pack URI：GUID.ico 这种大写文件名在 WPF 资源表
+         里查不到（实测 IOException: 找不到资源 "guid.ico"），会把窗口初始化直接炸掉 -->
+    <ApplicationIcon>GUID.ico</ApplicationIcon>
+    <AssemblyName>wee.Guid</AssemblyName>
+    <RootNamespace>wee.Guid</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\wee.UI\wee.UI.csproj" />
+  </ItemGroup>
+
+</Project>

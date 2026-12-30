@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- exe/任务栏/Alt-Tab 图标都从这来；无边框窗体不设 Window.Icon（WPF 默认取 exe 的）。
+         别改成 XAML 里的 pack URI：大写文件名在 WPF 资源表里查不到会抛 IOException 炸掉窗口初始化
+         （wee.Guid 实测教训）。本目录图标全小写 ocr.ico，ApplicationIcon 直接写它。 -->
+    <ApplicationIcon>ocr.ico</ApplicationIcon>
+    <AssemblyName>wee.Ocr</AssemblyName>
+    <RootNamespace>wee.Ocr</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\wee.UI\wee.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 版本锁定，不使用浮动版本号；升级前先在 bench 跑回归 -->
+    <PackageReference Include="Sdcb.SimdPaddleOCR" Version="3.0.0" />
+    <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" Version="1.0.0" />
+    <PackageReference Include="Sdcb.SimdCodecs" Version="2.1.0" />
+  </ItemGroup>
+
+  <!-- bench/ 是独立控制台项目，WPF SDK 默认会把其 .cs 纳入编译导致入口冲突，必须排除 -->
+  <ItemGroup>
+    <Compile Remove="bench/**/*.cs" />
+    <None Remove="bench/**/*" />
+    <Page Remove="bench/**/*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,30 @@
+﻿################################################################################
+# 此 .gitignore 文件已由 Microsoft(R) Visual Studio 自动创建。
+################################################################################
+
+/.vs
+/Calculaper/gitkeep
+*/bin/*
+*/obj/*
+*/*/bin/*
+*/*/obj/*
+
+# cadeez personal area
+.cadeez/
+
+# ThinkRail workspace context
+.thinkrail/
+
+# build outputs (any depth)
+[Bb]in/
+[Oo]bj/
+
+# user scratch (test images etc.)
+.tmp/
+
+# Visual Studio user-specific files (local paths/settings, not for sharing)
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/

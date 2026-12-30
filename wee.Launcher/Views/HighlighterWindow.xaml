@@ -1,0 +1,16 @@
+<Window x:Class="wee.Launcher.Views.HighlighterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HighlighterWindow" 
+        WindowStyle="None" 
+        AllowsTransparency="True" 
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        IsHitTestVisible="False"
+        Loaded="Window_Loaded">
+    <Grid>
+        <Border x:Name="HighlightBorder" BorderBrush="#FFE078D7" BorderThickness="6" Opacity="0.7" />
+    </Grid>
+</Window>

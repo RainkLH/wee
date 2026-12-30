@@ -1,0 +1,227 @@
+<Window x:Class="wee.Launcher.Views.AppListWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="App 列表"
+        Width="620" Height="460"
+        MinWidth="480" MinHeight="300"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        ShowInTaskbar="True"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent">
+
+    <Border Background="#2D2D2D"
+            CornerRadius="12"
+            Margin="8"
+            MouseLeftButtonDown="Border_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect Color="Black" Opacity="0.5" BlurRadius="16" ShadowDepth="2"/>
+        </Border.Effect>
+
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="已注册 App 列表"
+                           FontSize="18"
+                           Foreground="#E0E0E0"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Content="&#xE711;"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="16"
+                        Foreground="#E0E0E0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Width="32" Height="32"
+                        Cursor="Hand"
+                        Click="CloseButton_Click"/>
+            </Grid>
+
+            <!-- ListView -->
+            <ListView Grid.Row="1"
+                      x:Name="AppListView"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      Foreground="#E0E0E0"
+                      Margin="0"
+                      Padding="0"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      SelectionMode="Single">
+                <ListView.Resources>
+                    <!-- 隐藏滚动条但保留滚动功能，不遮挡内容 -->
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ScrollViewer">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <ScrollContentPresenter Grid.Row="0" Grid.Column="0"
+                                                                CanContentScroll="{TemplateBinding CanContentScroll}"
+                                                                Content="{TemplateBinding Content}"/>
+                                        <ScrollBar x:Name="PART_VerticalScrollBar"
+                                                   Grid.Row="0" Grid.Column="1"
+                                                   Width="6"
+                                                   Minimum="0" Maximum="{TemplateBinding ScrollableHeight}"
+                                                   ViewportSize="{TemplateBinding ViewportHeight}"
+                                                   Value="{TemplateBinding VerticalOffset}"
+                                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                                   Background="Transparent"
+                                                   Orientation="Vertical">
+                                            <ScrollBar.Resources>
+                                                <Style TargetType="ScrollBar">
+                                                    <Setter Property="Background" Value="Transparent"/>
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ScrollBar">
+                                                                <Grid>
+                                                                    <Border Background="Transparent" Width="6"/>
+                                                                    <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                                                        <Track.Thumb>
+                                                                            <Thumb>
+                                                                                <Thumb.Template>
+                                                                                    <ControlTemplate TargetType="Thumb">
+                                                                                        <Border Background="#666666"
+                                                                                                CornerRadius="3"
+                                                                                                Margin="1"/>
+                                                                                    </ControlTemplate>
+                                                                                </Thumb.Template>
+                                                                            </Thumb>
+                                                                        </Track.Thumb>
+                                                                    </Track>
+                                                                </Grid>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ScrollBar.Resources>
+                                        </ScrollBar>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="Background" Value="#3C3C3C"/>
+                        <Setter Property="Foreground" Value="#E0E0E0"/>
+                        <Setter Property="Margin" Value="0,0,0,4"/>
+                        <Setter Property="Padding" Value="8,6"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListViewItem">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            CornerRadius="6"
+                                            Padding="{TemplateBinding Padding}"
+                                            Margin="{TemplateBinding Margin}">
+                                        <ContentPresenter HorizontalAlignment="Stretch"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#4A4A4A"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#3A3A4A"/>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4CC2FF"/>
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListView.Resources>
+
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
+
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Icon -->
+                            <Image Grid.Column="0"
+                                   Width="28" Height="28"
+                                   Source="{Binding IconSource}"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+
+                            <!-- Info -->
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}"
+                                           FontSize="14"
+                                           Foreground="#E0E0E0"
+                                           Margin="0,0,0,2"/>
+                                <TextBlock Text="{Binding Exectutor}"
+                                           FontSize="11"
+                                           Foreground="#888888"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <!-- Action Buttons -->
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0">
+                                <Button Content="编辑"
+                                        FontSize="11"
+                                        Foreground="#4CC2FF"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Padding="8,4"
+                                        Click="EditButton_Click"
+                                        Tag="{Binding}"/>
+                                <Button Content="删除"
+                                        FontSize="11"
+                                        Foreground="#FF6B6B"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Padding="8,4"
+                                        Click="DeleteButton_Click"
+                                        Tag="{Binding}"/>
+                                <Button Content="目录"
+                                        FontSize="11"
+                                        Foreground="#A0A0A0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Padding="8,4"
+                                        Click="OpenDirButton_Click"
+                                        Tag="{Binding}"/>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,40 @@
+<UserControl x:Class="wee.TodoList.Controls.DateGroupHeader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="{StaticResource BgHoverBrush}" 
+            CornerRadius="4" Margin="4,2,4,2" Padding="8,4">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding DateLabel}" FontSize="15" FontWeight="Bold"
+                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Items.Count, StringFormat=' ({0}项)'}"
+                           FontSize="11" VerticalAlignment="Center"
+                           Foreground="{StaticResource TextSecondaryBrush}" Margin="4,0,0,0" />
+            </StackPanel>
+            <Button Grid.Column="1" Width="28" Height="24"
+                    Content="{Binding ExpandIcon}" FontSize="15"
+                    Foreground="{StaticResource TextSecondaryBrush}"
+                    Background="Transparent" BorderThickness="0" Cursor="Hand"
+                    CommandParameter="{Binding}"
+                    Command="{Binding DataContext.ToggleCollapseCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

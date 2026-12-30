@@ -1,42 +1,54 @@
 # wee
 
-个人 Windows 桌面小工具合集。一个仓库承载多个相互独立的小程序，统一深色主题、统一单实例与托盘约定，按需取用。
+个人 Windows 桌面小工具合集。    
+原因：UTools工具使用习惯后，在无网环境没法用Utools以及类似的强联网插件化的软件    
+Powertoys又过于庞大且过多功能用不到。    
+因而诞生本项目    
+即 期望用最简单最省资源的方式实现一些提交工具
 
-## 项目一览
+## 组成模块
 
-解决方案 `wee.sln` 含 8 个项目：
+解决方案 `wee.sln` 包含 8 个项目，其他工具按需编译放到固定目录后，可以在 wee.Launcher 中注册并呼出，类似 UTools 的使用方式。
 
-| 项目 | 框架 / UI | 功能 |
-| --- | --- | --- |
-| **wee.Launcher** | net8.0-windows · WPF + WinForms | **主程序**：`Alt+Space` 呼出的快速启动器，托盘常驻；剪切板历史、窗口置顶高亮、阻止休眠 |
-| **wee.UI** | net8.0-windows · WPF 类库 | 共享深色主题画刷（`Themes/Colors.xaml`），被各 WPF 工具引用 |
-| **wee.Calculaper** | net8.0-windows · WPF | 独立计算器（Jace 表达式引擎） |
-| **wee.JsonTool** | net8.0-windows · WinForms | JSON 处理工具 |
-| **wee.Guid** | net8.0-windows · WPF | GUID 生成器，打开即生成，D/B/N 三种格式各大小写共 6 行逐行可复制 |
-| **wee.TodoList** | net8.0-windows · WPF + WinForms | 桌面待办：悬浮图标 + 详情窗口 + 编辑弹窗，SQLite 持久化 |
-| **wee.Memo** | net8.0-windows · WPF + WinForms | 桌面便笺：主列表 + 多实例便笺，富文本、固定到桌面、颜色标记，SQLite 持久化 |
-| **wee.Ocr** | net10.0-windows · WPF | 图片转文字：本机离线 OCR，中英文 + 符号，用完关窗即退出 |
+### wee.UI
 
-## wee.Ocr · 图片转文字
+基于 net8.0-windows 的 WPF 类库，为各工具提供统一的深色主题画刷。共享资源位于 `Themes/Colors.xaml`，便于保持界面风格一致。
 
-把一张图片里的文字识别成可复制的纯文本，**全过程在本机完成、不联网**，识别中英文与常见标点符号。工具按需启动，关窗即退出，不常驻、不监听剪贴板、空闲零占用。
+### wee.Launcher
 
-引擎为纯托管 [Sdcb.SimdPaddleOCR](https://github.com/sdcb/SimdPaddleOCR) + PP-OCRv6 Small 模型（内嵌于程序集，无原生依赖、无 VC++ 运行库前置条件）。
+主入口，基于 net8.0-windows，采用 WPF + WinForms。通过 `Alt+Space` 呼出快速启动器，并在托盘常驻。
 
-**用法**：先用系统截图（`Win+Shift+S`）截到剪贴板再启动本工具，会自动导入并识别；也可以拖放图片文件、`Ctrl+V` 粘贴、`Ctrl+O` 打开。左侧原图可滚轮缩放 / 拖动平移，右侧文本只读可选中，一键复制全部。
+软件采用手动注册而不是全局程序扫描与索引：常用软件通常不过百个，且安装后长期不变。注册时可自定义名称，搜索时通过短键或模糊匹配快速定位，省资源也更省心。它还提供剪切板历史、窗口置顶高亮和阻止休眠功能。
 
-| 快捷键 | 动作 |
-| --- | --- |
-| `Ctrl+O` | 打开图片 |
-| `Ctrl+V` | 粘贴剪贴板图片 |
-| `Ctrl+Shift+C` | 复制全部文本 |
-| `Ctrl+R` | 重新识别 |
-| `Ctrl+0` | 图片恢复自适应缩放 |
-| `Esc` | 关闭窗口 |
+### wee.Calculaper
 
-支持 PNG / JPEG / BMP / GIF / TIFF / WebP，自动纠正手机照片 EXIF 方向。按钮栏「GPU 加速」开关可在 Auto（有 GPU 用 GPU、无 GPU 用 CPU）与强制 CPU（省内存）之间切换。
+基于 net8.0-windows 的 WPF 独立计算稿纸，使用 Jace 表达式引擎处理计算内容。
 
-> 运行 wee.Ocr 需预装 **.NET 10 桌面运行时**（框架依赖发布）；其余项目为 .NET 8。发布目录约 35.6 MB。
+### wee.JsonTool
+
+基于 net8.0-windows 的 WinForms JSON 工具，借用 VS Code 完成日常编辑与查看。
+
+只需新建 JSON 文件并用 VS Code 打开，格式化、折叠等交互都交给 VS Code 完成；这个工具只负责快捷创建和打开文件，避免自己重复实现一套界面，也不用引入过于臃肿的编辑器组件。
+
+### wee.Guid
+
+基于 net8.0-windows 的 WPF GUID 生成器。打开时立即生成 GUID，支持 D、B、N 三种格式，每种格式同时提供小写和大写，共 6 行逐行可复制。
+
+### wee.TodoList
+
+基于 net8.0-windows 的 WPF + WinForms 桌面待办工具，包含悬浮图标、详情窗口、编辑弹窗，并使用 SQLite 持久化数据。
+
+### wee.Memo
+
+基于 net8.0-windows 的 WPF + WinForms 桌面便笺工具。支持主列表、多实例便笺、富文本编辑、固定到桌面、颜色标记和 SQLite 持久化。
+
+它参考 Windows 便笺的使用方式，为无法安装微软便笺的环境提供一个更轻量的替代方案。
+
+### wee.Ocr
+
+基于 net10.0-windows 的 WPF 图片转文字工具。基于纯托管 [Sdcb.SimdPaddleOCR](https://github.com/sdcb/SimdPaddleOCR) 与 PP-OCRv6 Small 模型识别中英文及常见标点，全部在本机完成、不联网、不常驻，也不监听剪贴板。
+
+可通过剪贴板、拖放或打开文件导入 PNG / JPEG / BMP / GIF / TIFF / WebP 图片，并自动纠正手机照片的 EXIF 方向。识别完成后可选中并复制文本；运行需预装 .NET 10 桌面运行时，发布目录约 35.6 MB。
 
 ## 构建与运行
 
